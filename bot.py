@@ -18,7 +18,7 @@ if not TOKEN:
 CHANNEL_INVITE_LINK = "https://t.me/+1MGoFSBaG4FiZDQ1"
 ADMIN_USERNAME = "tuka2395"
 BANK_ACCOUNT_INFO = "81000500 5217232497"
-PAYMENT_AMOUNT = "10,000₮"
+PAYMENT_AMOUNT = "15,000₮"
 
 # -----------------------------------------------------------------
 #                          БОТЫН ҮНДСЭН КОД (Polling хувилбар)
@@ -41,7 +41,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "S12 (21eps)\nS13 (11eps)\nS14 (20eps)\n"
         "S15 (20eps)\nS16 (20eps)\nS17 (20eps)\n"
         "S18 (20eps)\nS22 (15eps)\nS23 (20eps)\n\n"
-        "🔸нийт орсон анги: 200+\n🔸төлбөр: 10,000₮\n\n"
+        "🔸нийт орсон анги: 200+\n🔸төлбөр: 15,000₮\n\n"
         "нэг удаа төлөөд группт орж буй ангиудыг хязгааргүй үзэх боломжтой шүү 🙂"
     )
     
@@ -138,4 +138,5 @@ def main():
 
 
 if __name__ == "__main__":
+
     main()
