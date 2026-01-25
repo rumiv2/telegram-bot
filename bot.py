@@ -1,19 +1,19 @@
-import os  # Энийг нэмнэ
-from dotenv import load_dotenv # Энийг нэмнэ
-
+import os
 import logging
+from threading import Thread
+from flask import Flask
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypes
+from dotenv import load_dotenv
 
 # -----------------------------------------------------------------
-#                          ТОХИРГООНЫ ХЭСЭГ
+#                          ТОХИРГОО
 # -----------------------------------------------------------------
-# ‼️‼️ ЭНД ӨӨРИЙНХӨӨ ХАМГИЙН СҮҮЛД АВСАН, НУУЦ (ГУРАВ ДАХЬ) ТОКЕНОО ХУУЛЖ ТАВИАРАЙ
-load_dotenv() # .env файлаас нууц үгсийг унших
+load_dotenv() 
+
+# Render дээр Environment Variable-аар токеноо авна
 TOKEN = os.environ.get("TELEGRAM_TOKEN")
-
-if not TOKEN:
-    raise ValueError("TELEGRAM_TOKEN олдсонгүй! .env файлаа шалгана уу.")
+# Хэрэв компьютер дээрээ тестлэх бол шууд энд бичиж болно, гэхдээ Render дээр заавал Env Var тохируулна.
 
 CHANNEL_INVITE_LINK = "https://t.me/+1MGoFSBaG4FiZDQ1"
 ADMIN_USERNAME = "tuka2395"
@@ -21,7 +21,26 @@ BANK_ACCOUNT_INFO = "81000500 5217232497"
 PAYMENT_AMOUNT = "15,000₮"
 
 # -----------------------------------------------------------------
-#                          БОТЫН ҮНДСЭН КОД (Polling хувилбар)
+#           RENDER-Т ЗОРИУЛСАН "KEEP ALIVE" СЕРВЕР (ШИНЭ ХЭСЭГ)
+# -----------------------------------------------------------------
+
+app = Flask(__name__)
+
+@app.route('/')
+def home():
+    return "Bot is alive! Happy watching Family Guy."
+
+def run_web_server():
+    # Render-ээс өгсөн PORT дээр ажиллана. Байхгүй бол 8080
+    port = int(os.environ.get('PORT', 8080))
+    app.run(host='0.0.0.0', port=port)
+
+def keep_alive():
+    t = Thread(target=run_web_server)
+    t.start()
+
+# -----------------------------------------------------------------
+#                          БОТЫН ҮНДСЭН КОД
 # -----------------------------------------------------------------
 
 logging.basicConfig(
@@ -29,8 +48,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-
-# /start ФУНКЦ (Таны "гоё" хувилбар)
+# /start ФУНКЦ (Шинэчлэгдсэн хувилбар)
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
     logger.info(f"'{user.first_name}' хэрэглэгч /start дарлаа.")
@@ -40,9 +58,11 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "S09 (18eps)\nS10 (23eps)\nS11 (22eps)\n"
         "S12 (21eps)\nS13 (11eps)\nS14 (20eps)\n"
         "S15 (20eps)\nS16 (20eps)\nS17 (20eps)\n"
-        "S18 (20eps)\nS22 (15eps)\nS23 (20eps)\n\n"
-        "🔸нийт орсон анги: 200+\n🔸төлбөр: 15,000₮\n\n"
-        "нэг удаа төлөөд группт орж буй ангиудыг хязгааргүй үзэх боломжтой шүү 🙂"
+        "S18 (20eps)\nS19 (20eps)\nS22 (15eps)\nS23 (20eps)\n\n"
+        "🔸нийт орсон анги: 200+\n"
+        "🔸татаж авах, оффлайн тоглуулах\n"
+        "🔸төлбөр: 15,000₮\n\n"
+        "нэг удаа төлөөд группт орж буй ангиудыг хязгааргүй үзнэ дахин мөнгө төлөх шаардлагагүй учир групптээ насан туршдаа үлдэх боломжтой шүү 🙂"
     )
     
     keyboard = [
@@ -53,11 +73,9 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     
     await update.message.reply_text(group_info_text, reply_markup=reply_markup)
 
-
-# /join ФУНКЦ
 async def join_info(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
-    logger.info(f"'{user.first_name}' хэрэглэгч /join дарлаа (Мэдээлэл авах).")
+    logger.info(f"'{user.first_name}' хэрэглэгч /join дарлаа.")
     
     season_list = (
         "Группт одоогоор орсон байгаа ангиудын жагсаалт:\n\n"
@@ -70,11 +88,9 @@ async def join_info(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
     await update.message.reply_text(season_list)
 
-
-# /help ФУНКЦ
 async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
-    logger.info(f"'{user.first_name}' хэрэглэгч /help дарлаа (Админтай холбогдох).")
+    logger.info(f"'{user.first_name}' хэрэглэгч /help дарлаа.")
     
     help_text = (
         "Асуух зүйл, санал хүсэлт, эсвэл төлбөрийн асуудал гарвал админтай шууд холбогдоно уу:\n\n"
@@ -82,8 +98,6 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
     await update.message.reply_text(help_text, parse_mode='Markdown')
 
-
-# ТОВЧЛУУРЫН ФУНКЦ (Таны "Enjoy 🥳" хувилбар)
 async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     await query.answer()
@@ -94,7 +108,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         if user.username:
             user_tg_name = f"{user.full_name} (@{user.username})"
 
-        logger.info(f"'{user.first_name}' хэрэглэгч 'OK, оръё' товчийг дарлаа. Төлбөрийн заавар илгээв.")
+        logger.info(f"'{user.first_name}' хэрэглэгч 'OK, оръё' товчийг дарлаа.")
         
         payment_text = (
             "🎉 **Группт нэгдэх заавар:**\n\n"
@@ -112,31 +126,30 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         )
         
         await query.message.reply_text(payment_text, parse_mode='Markdown', disable_web_page_preview=True)
-        
         await query.edit_message_text(
             text=f"{query.message.text}\n\n(✅ Доорх зааврын дагуу групптээ нэгдээрэй.)",
             reply_markup=None
         )
 
-
 def main():
-    """Ботыг ажиллуулах үндсэн функц."""
+    if not TOKEN:
+        print("Error: TELEGRAM_TOKEN олдохгүй байна! Render Environment Variable-аа шалгана уу.")
+        return
+
+    # 1. Вэб серверийг эхлүүлнэ (Render унтраахгүйн тулд)
+    keep_alive()
     
-    print("Бот ажиллаж эхэллээ... (Polling горим)")
-    print("Зогсоохыг хүсвэл CTRL+C дарна уу.")
+    print("Бот ажиллаж эхэллээ... (Polling + Web Server)")
     
+    # 2. Ботоо эхлүүлнэ
     application = Application.builder().token(TOKEN).build()
     
-    # Бүх комманд болон товчлуурыг бүртгэх
     application.add_handler(CommandHandler("start", start))
     application.add_handler(CommandHandler("join", join_info))
     application.add_handler(CommandHandler("help", help_command))
     application.add_handler(CallbackQueryHandler(button_handler))
     
-    # 24/7 асуух горимыг эхлүүлэх
     application.run_polling()
 
-
 if __name__ == "__main__":
-
     main()
